@@ -35,8 +35,8 @@ class StudentHubViewModel(
     private var authJob: Job? = null
     private var userDetailsJob: Job? = null
     private var requestsJob: Job? = null
-    private var chatUsersJob: Job? = null
     private var messagesJob: Job? = null
+    private var chatUsersJob: Job? = null
 
     init {
         checkAuth()
@@ -93,12 +93,12 @@ class StudentHubViewModel(
     private fun stopAllObservations() {
         userDetailsJob?.cancel()
         requestsJob?.cancel()
-        chatUsersJob?.cancel()
         messagesJob?.cancel()
+        chatUsersJob?.cancel()
         userDetailsJob = null
         requestsJob = null
-        chatUsersJob = null
         messagesJob = null
+        chatUsersJob = null
     }
 
     fun signIn(email: String, pass: String, onResult: (Boolean) -> Unit) {

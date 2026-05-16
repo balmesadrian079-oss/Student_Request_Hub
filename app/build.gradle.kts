@@ -6,7 +6,7 @@ plugins {
 
 android {
     namespace = "com.example.studentrequesthub"
-    compileSdk = 36
+    compileSdk = 35
 
     defaultConfig {
         applicationId = "com.example.studentrequesthub"
@@ -56,7 +56,7 @@ dependencies {
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.compose.material.icons.extended)
     
-    // For beautiful image loading
+    // Image loading
     implementation("io.coil-kt:coil-compose:2.7.0")
 
     testImplementation(libs.junit)

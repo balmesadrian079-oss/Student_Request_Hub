@@ -5,7 +5,7 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
-import androidx.compose.animation.*
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -64,6 +64,10 @@ fun StudentHubApp(viewModel: StudentHubViewModel) {
     var chattingWithName by rememberSaveable { mutableStateOf("") }
     var selectedOffice by rememberSaveable { mutableStateOf("Main Office") }
 
+    val studentScreens = remember { 
+        listOf(Screen.StudentDashboard, Screen.MyRequests, Screen.Notifications, Screen.Profile) 
+    }
+
     MaterialTheme(
         colorScheme = lightColorScheme(
             primary = AppTheme.Primary,
@@ -73,8 +77,6 @@ fun StudentHubApp(viewModel: StudentHubViewModel) {
             error = AppTheme.Danger
         )
     ) {
-        val studentScreens = listOf(Screen.StudentDashboard, Screen.MyRequests, Screen.Notifications, Screen.Profile)
-        
         Scaffold(
             containerColor = AppTheme.Background,
             bottomBar = {
@@ -113,9 +115,9 @@ fun StudentHubApp(viewModel: StudentHubViewModel) {
             }
         ) { padding ->
             Box(modifier = Modifier.fillMaxSize().padding(padding)) {
-                AnimatedContent(
+                Crossfade(
                     targetState = viewModel.currentScreen,
-                    transitionSpec = { fadeIn(tween(500)) + scaleIn(initialScale = 0.95f) togetherWith fadeOut(tween(400)) },
+                    animationSpec = tween(500),
                     label = "Nav"
                 ) { screen ->
                     when (screen) {
@@ -248,7 +250,7 @@ fun StudentHubApp(viewModel: StudentHubViewModel) {
                         Screen.AdminChatList -> {
                             DisposableEffect(Unit) {
                                 viewModel.observeChatUsers()
-                                onDispose { }
+                                onDispose { viewModel.stopObservingChatUsers() }
                             }
                             AdminChatListScreen(
                                 onBack = { viewModel.currentScreen = Screen.AdminDashboard },
@@ -266,7 +268,7 @@ fun StudentHubApp(viewModel: StudentHubViewModel) {
                             
                             DisposableEffect(chatId) {
                                 viewModel.observeMessages(chatId)
-                                onDispose { }
+                                onDispose { viewModel.stopObservingMessages() }
                             }
                             
                             ChatScreen(

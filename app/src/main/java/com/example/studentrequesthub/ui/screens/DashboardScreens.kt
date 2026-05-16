@@ -11,6 +11,7 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -29,6 +30,10 @@ import java.util.*
 
 @Composable
 fun StudentDashboard(user: User, requests: List<StudentRequest>, onNavigate: (Screen) -> Unit) {
+    val recentRequests = remember(requests) {
+        requests.sortedByDescending { it.timestamp }.take(3)
+    }
+
     Column(modifier = Modifier.fillMaxSize().background(AppTheme.Background).verticalScroll(rememberScrollState())) {
         Box(modifier = Modifier.fillMaxWidth().background(AppTheme.GradientPrimary, RoundedCornerShape(bottomStart = 32.dp, bottomEnd = 32.dp)).padding(32.dp)) {
             Column { 
@@ -51,7 +56,7 @@ fun StudentDashboard(user: User, requests: List<StudentRequest>, onNavigate: (Sc
                     Box(contentAlignment = Alignment.Center) { Text("No active requests", color = AppTheme.TextSub) } 
                 } 
             } else { 
-                requests.sortedByDescending { it.timestamp }.take(3).forEach { DashboardRequestItem(it) } 
+                recentRequests.forEach { DashboardRequestItem(it) } 
             }
         }
     }
@@ -59,6 +64,10 @@ fun StudentDashboard(user: User, requests: List<StudentRequest>, onNavigate: (Sc
 
 @Composable
 fun AdminDashboard(requests: List<StudentRequest>, onLogout: () -> Unit, onOfficeClick: (String) -> Unit, onArchivesClick: () -> Unit, onMessagesClick: () -> Unit) {
+    val pendingCount = remember(requests) {
+        requests.count { it.status == RequestStatus.PENDING }
+    }
+
     Column(modifier = Modifier.fillMaxSize().background(AppTheme.Background)) {
         Box(modifier = Modifier.fillMaxWidth().background(Color.Black).padding(32.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -73,7 +82,7 @@ fun AdminDashboard(requests: List<StudentRequest>, onLogout: () -> Unit, onOffic
         }
         Column(modifier = Modifier.padding(24.dp)) {
             AdminOfficeRow("Communication", 0, Icons.AutoMirrored.Filled.Message) { onMessagesClick() }
-            AdminOfficeRow("Processing Queue", requests.count { it.status == RequestStatus.PENDING }, Icons.Default.PendingActions) { onOfficeClick("Main Office") }
+            AdminOfficeRow("Processing Queue", pendingCount, Icons.Default.PendingActions) { onOfficeClick("Main Office") }
             Spacer(modifier = Modifier.height(32.dp))
             Button(onClick = onArchivesClick, modifier = Modifier.fillMaxWidth().height(56.dp), shape = RoundedCornerShape(16.dp), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1E293B))) { 
                 Icon(Icons.Default.Inventory, null)
@@ -109,7 +118,10 @@ fun DashboardRequestItem(req: StudentRequest) {
                 Text(req.office, fontWeight = FontWeight.Bold, color = AppTheme.TextMain)
                 Text(req.status.toString(), fontSize = 12.sp, color = getStatusColor(req.status), fontWeight = FontWeight.Medium)
             }
-            Text(SimpleDateFormat("MMM dd", Locale.US).format(Date(req.timestamp)), fontSize = 12.sp, color = AppTheme.TextSub)
+            val dateStr = remember(req.timestamp) {
+                SimpleDateFormat("MMM dd", Locale.US).format(Date(req.timestamp))
+            }
+            Text(dateStr, fontSize = 12.sp, color = AppTheme.TextSub)
         }
     }
 }
