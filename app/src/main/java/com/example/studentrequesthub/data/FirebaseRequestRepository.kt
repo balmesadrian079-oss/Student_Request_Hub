@@ -10,39 +10,46 @@ import kotlinx.coroutines.tasks.await
 
 class FirebaseRequestRepository(
     private val db: FirebaseFirestore
-) : RequestRepository {
+) : StudentRequestRepository, AdminRequestRepository {
 
-    override fun getRequests(role: String, email: String?): Flow<List<StudentRequest>> = callbackFlow {
-        val collection = db.collection("requests")
-        val query = if (role == "admin") {
-            collection
-        } else {
-            collection.whereEqualTo("studentId", email)
-        }
-
-        val listener = query.addSnapshotListener { snapshot, error ->
-            if (error != null) return@addSnapshotListener
-            val list = snapshot?.documents?.map { doc ->
-                StudentRequest(
-                    id = doc.id,
-                    studentId = doc.getString("studentId") ?: "",
-                    studentNumber = doc.getString("studentNumber") ?: "",
-                    description = doc.getString("description") ?: "",
-                    status = RequestStatus.fromString(doc.getString("status")),
-                    office = doc.getString("office") ?: "Main Office",
-                    priority = doc.getString("priority") ?: "Normal",
-                    requestType = doc.getString("requestType") ?: "General",
-                    hasAttachment = doc.getBoolean("hasAttachment") ?: false,
-                    responseUri = doc.getString("responseUri"),
-                    timestamp = doc.getLong("timestamp") ?: System.currentTimeMillis(),
-                    studentAttachmentUri = doc.getString("studentAttachmentUri"),
-                    hasStudentAttachment = doc.getBoolean("hasStudentAttachment") ?: false,
-                    adminRemarks = doc.getString("adminRemarks")
-                )
-            } ?: emptyList()
-            trySend(list)
-        }
+    override fun getStudentRequests(email: String?): Flow<List<StudentRequest>> = callbackFlow {
+        val listener = db.collection("requests")
+            .whereEqualTo("studentId", email)
+            .addSnapshotListener { snapshot, error ->
+                if (error != null) return@addSnapshotListener
+                val list = snapshot?.documents?.map { doc -> mapDocumentToRequest(doc) } ?: emptyList()
+                trySend(list)
+            }
         awaitClose { listener.remove() }
+    }
+
+    override fun getAllRequests(): Flow<List<StudentRequest>> = callbackFlow {
+        val listener = db.collection("requests")
+            .addSnapshotListener { snapshot, error ->
+                if (error != null) return@addSnapshotListener
+                val list = snapshot?.documents?.map { doc -> mapDocumentToRequest(doc) } ?: emptyList()
+                trySend(list)
+            }
+        awaitClose { listener.remove() }
+    }
+
+    private fun mapDocumentToRequest(doc: com.google.firebase.firestore.DocumentSnapshot): StudentRequest {
+        return StudentRequest(
+            id = doc.id,
+            studentId = doc.getString("studentId") ?: "",
+            studentNumber = doc.getString("studentNumber") ?: "",
+            description = doc.getString("description") ?: "",
+            status = RequestStatus.fromString(doc.getString("status")),
+            office = doc.getString("office") ?: "Main Office",
+            priority = doc.getString("priority") ?: "Normal",
+            requestType = doc.getString("requestType") ?: "General",
+            hasAttachment = doc.getBoolean("hasAttachment") ?: false,
+            responseUri = doc.getString("responseUri"),
+            timestamp = doc.getLong("timestamp") ?: System.currentTimeMillis(),
+            studentAttachmentUri = doc.getString("studentAttachmentUri"),
+            hasStudentAttachment = doc.getBoolean("hasStudentAttachment") ?: false,
+            adminRemarks = doc.getString("adminRemarks")
+        )
     }
 
     override suspend fun submitRequest(request: StudentRequest): Result<Unit> = try {

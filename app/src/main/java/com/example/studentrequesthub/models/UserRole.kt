@@ -1,7 +1,12 @@
 package com.example.studentrequesthub.models
 
+import com.google.firebase.firestore.PropertyName
+
 enum class UserRole {
-    STUDENT, ADMIN;
+    @PropertyName("student")
+    STUDENT,
+    @PropertyName("admin")
+    ADMIN;
 
     companion object {
         fun fromString(role: String?): UserRole = when (role?.lowercase()) {

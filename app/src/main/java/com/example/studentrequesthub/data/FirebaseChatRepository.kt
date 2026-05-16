@@ -32,11 +32,12 @@ class FirebaseChatRepository(
     }
 
     override fun getStudentUsers(): Flow<List<User>> = callbackFlow {
-        val listener = db.collection("users").whereEqualTo("role", "student")
+        val listener = db.collection("users")
+            .whereEqualTo("role", "student")
             .addSnapshotListener { snapshot, error ->
                 if (error != null) return@addSnapshotListener
-                val list = snapshot?.documents?.mapNotNull { doc ->
-                    doc.toObject(User::class.java)?.copy(uid = doc.id)
+                val list = snapshot?.documents?.mapNotNull { 
+                    it.toObject(User::class.java)?.copy(uid = it.id)
                 } ?: emptyList()
                 trySend(list)
             }
