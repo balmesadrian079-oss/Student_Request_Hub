@@ -35,8 +35,8 @@ class StudentHubViewModel(
     private var authJob: Job? = null
     private var userDetailsJob: Job? = null
     private var requestsJob: Job? = null
-    private var messagesJob: Job? = null
     private var chatUsersJob: Job? = null
+    private var messagesJob: Job? = null
 
     init {
         checkAuth()
@@ -79,6 +79,28 @@ class StudentHubViewModel(
         }
     }
 
+    private fun observeRequests() {
+        requestsJob?.cancel()
+        requestsJob = viewModelScope.launch {
+            val roleStr = userRole?.toString() ?: "student"
+            requestRepository.getRequests(roleStr, currentUser?.email).collectLatest { list ->
+                requests.clear()
+                requests.addAll(list)
+            }
+        }
+    }
+
+    private fun stopAllObservations() {
+        userDetailsJob?.cancel()
+        requestsJob?.cancel()
+        chatUsersJob?.cancel()
+        messagesJob?.cancel()
+        userDetailsJob = null
+        requestsJob = null
+        chatUsersJob = null
+        messagesJob = null
+    }
+
     fun signIn(email: String, pass: String, onResult: (Boolean) -> Unit) {
         viewModelScope.launch {
             authRepository.signIn(email, pass).onSuccess {
@@ -111,28 +133,6 @@ class StudentHubViewModel(
         requests.clear()
         messages.clear()
         chatUsers.clear()
-    }
-
-    private fun stopAllObservations() {
-        userDetailsJob?.cancel()
-        requestsJob?.cancel()
-        messagesJob?.cancel()
-        chatUsersJob?.cancel()
-        userDetailsJob = null
-        requestsJob = null
-        messagesJob = null
-        chatUsersJob = null
-    }
-
-    private fun observeRequests() {
-        requestsJob?.cancel()
-        requestsJob = viewModelScope.launch {
-            val roleStr = userRole?.toString() ?: "student"
-            requestRepository.getRequests(roleStr, currentUser?.email).collectLatest { list ->
-                requests.clear()
-                requests.addAll(list)
-            }
-        }
     }
 
     fun submitRequest(desc: String, office: String, priority: String, type: String) {
@@ -183,6 +183,33 @@ class StudentHubViewModel(
         messagesJob?.cancel()
         messagesJob = null
         messages.clear()
+    }
+
+    fun sendMessage(chatId: String, text: String, receiverId: String) {
+        viewModelScope.launch {
+            val msg = ChatMessage(
+                id = UUID.randomUUID().toString(),
+                chatId = chatId,
+                senderId = currentUser?.uid ?: "",
+                receiverId = receiverId,
+                message = text,
+                timestamp = System.currentTimeMillis()
+            )
+            chatRepository.sendMessage(chatId, msg)
+            
+            if (userRole == UserRole.STUDENT) {
+                val replyText = if (text.contains("hi", true)) "Hello! How can we help you?" else "An administrator has been notified."
+                val reply = ChatMessage(
+                    id = UUID.randomUUID().toString(),
+                    chatId = chatId,
+                    senderId = "system_bot",
+                    receiverId = currentUser?.uid ?: "",
+                    message = "[BOT]: $replyText",
+                    timestamp = System.currentTimeMillis() + 500
+                )
+                chatRepository.sendMessage(chatId, reply)
+            }
+        }
     }
 
     fun observeChatUsers() {

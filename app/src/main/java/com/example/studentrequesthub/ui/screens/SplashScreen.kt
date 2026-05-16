@@ -40,6 +40,7 @@ fun SplashScreen() {
                 ),
                 label = "Scale"
             )
+            
             Surface(
                 modifier = Modifier
                     .size(120.dp)
@@ -52,17 +53,19 @@ fun SplashScreen() {
                 border = BorderStroke(2.dp, Color.White)
             ) {
                 Icon(
-                    Icons.AutoMirrored.Filled.Send,
-                    null,
+                    imageVector = Icons.AutoMirrored.Filled.Send,
+                    contentDescription = "Logo",
                     tint = Color.White,
                     modifier = Modifier
                         .padding(24.dp)
                         .fillMaxSize()
                 )
             }
+            
             Spacer(modifier = Modifier.height(32.dp))
+            
             Text(
-                "StudentHub",
+                text = "StudentHub",
                 color = Color.White,
                 fontSize = 42.sp,
                 fontWeight = FontWeight.Black,
